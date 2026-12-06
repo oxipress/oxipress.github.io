@@ -188,15 +188,17 @@ def dead_functions(path, rs, built):
 
 def compiled_files(target, rs):
     """The Rust source files the default build compiles, with the crates that compile each: the
-    dep-info files (`deps/<crate>-<hash>.d`) the dead-code `cargo check` leaves in its target
+    dep-info files (`<crate>-<hash>.d`) the dead-code `cargo check` leaves in its target
     directory. Modules behind a cfg the build does not enable (test-only or optional-feature code)
     are not part of the product and do not count."""
     if not target:
         return None
     out = collections.defaultdict(set)
-    # target/debug/deps, or target/<triple>/debug/deps when the build names a target.
-    dep_files = [os.path.join(r, n) for r, _, files in os.walk(target) if os.path.basename(r) == 'deps'
-                 and os.path.basename(os.path.dirname(r)) == 'debug' for n in files if n.endswith('.d')]
+    # target/debug/deps/<crate>-<hash>.d, or with the newer cargo layout
+    # target/debug/build/<crate>/<hash>/out/<crate>-<hash>.d (also under target/<triple>/).
+    dep_files = [os.path.join(r, n) for r, _, files in os.walk(target)
+                 if os.path.basename(r) in ('deps', 'out') and f'{os.sep}debug{os.sep}' in r + os.sep
+                 for n in files if n.endswith('.d')]
     if not dep_files:
         sys.exit(f'no deps/*.d under {target}: run the dead-code cargo check first')
     for path in dep_files:

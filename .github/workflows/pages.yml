@@ -1,0 +1,60 @@
+name: Build status page
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * *"
+  repository_dispatch:
+    types: [code-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  WP_TARGET: "7.1.5"
+  WP_BASELINE: "7.1.4"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: oxipress/oxipress, path: src/oxipress }
+      - uses: actions/checkout@v4
+        with: { repository: oxipress/oxipress-go, path: src/oxipress-go }
+      - name: Download WordPress (checksums from wordpress.org)
+        run: |
+          set -euo pipefail
+          for v in "$WP_TARGET" "$WP_BASELINE"; do
+            mkdir -p "wp/$v"
+            curl -fsSL -o "wp/$v.tar.gz" "https://wordpress.org/wordpress-$v.tar.gz"
+            echo "$(curl -fsSL "https://wordpress.org/wordpress-$v.tar.gz.sha1")  wp/$v.tar.gz" | sha1sum -c -
+            tar xzf "wp/$v.tar.gz" -C "wp/$v"
+          done
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Measure and build
+        run: |
+          python3 -I tools/measure.py --wp "wp/$WP_TARGET/wordpress" --wp-baseline "wp/$WP_BASELINE/wordpress" \
+            --rust src/oxipress --go src/oxipress-go > data/status.json
+          python3 -I tools/build.py
+          mkdir -p _site/data && cp index.html _site/ && cp data/*.json _site/data/
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deployment.outputs.page_url }}" }
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

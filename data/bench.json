@@ -1,0 +1,12 @@
+{
+ "date": "2026-12-06",
+ "machine": "VPS, 4 vCPU, 8 GB RAM, MariaDB 11 in Docker, 8 concurrent clients, 400 requests",
+ "caveat_en": "Preliminary and not apples to apples: the Rust server had its in-memory DB and page caches enabled; the Go server has no cache yet.",
+ "caveat_pt": "Preliminar e não equivalente: o servidor Rust estava com os caches em memória ligados; o Go ainda não tem cache.",
+ "rows": [
+  {"route": "GET /wp-json/wp/v2/categories?per_page=100", "rust_rps": 1954, "rust_p50": 3.7, "go_rps": 467, "go_p50": 15.3},
+  {"route": "GET /wp-json/wp/v2/tags?per_page=100", "rust_rps": 1882, "rust_p50": 3.5, "go_rps": 230, "go_p50": 34.1}
+ ],
+ "memory": {"rust_mb": 207, "go_mb": 7.5},
+ "binary": {"rust_mb": 57, "go_mb": 9.0}
+}

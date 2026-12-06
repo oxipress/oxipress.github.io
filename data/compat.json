@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-06",
+ "reference": "WordPress 7.1.5 (PHP) shape; Rust and Go compared on the same MariaDB database",
+ "note_en": "Byte-for-byte comparison of response bodies on a 2,000-post production copy. The Rust edition was also compared with the live PHP site for 210 front-end pages (head, SEO tags, favicon): 210/210 identical.",
+ "note_pt": "Comparação byte a byte dos corpos de resposta numa cópia de produção com 2 mil posts. A edição Rust também foi comparada com o site PHP em produção em 210 páginas (head, SEO, favicon): 210/210 idênticas.",
+ "cases": [
+  {"url": "/wp-json/wp/v2/categories", "rust": true, "go": true},
+  {"url": "/wp-json/wp/v2/categories?per_page=5&page=2", "rust": true, "go": true},
+  {"url": "/wp-json/wp/v2/categories?per_page=100&page=9", "rust": true, "go": true},
+  {"url": "/wp-json/wp/v2/categories?orderby=slug&order=desc&include=5,22,52", "rust": true, "go": true},
+  {"url": "/wp-json/wp/v2/tags?per_page=3&search=gnos", "rust": true, "go": true},
+  {"url": "/wp-json/wp/v2/tags?per_page=100", "rust": true, "go": true},
+  {"url": "210 front-end pages (head/SEO)", "rust": true, "go": null}
+ ]
+}

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-06 17:56 UTC",
+ "generated": "2026-12-06 18:51 UTC",
  "wordpress": "7.1.5",
  "baseline": "7.1.4",
  "delta": [
@@ -106,11 +106,12 @@
  ],
  "wp_rest_routes": 115,
  "rust": {
-  "commit": "3cd5e36",
-  "lines": 735854,
+  "commit": "17d9fbd",
+  "lines": 736286,
+  "wordpress": "7.1.5",
   "functions": {
    "total": 8840,
-   "ported": 7979
+   "ported": 7981
   },
   "classes": {
    "total": 506,
@@ -122,7 +123,7 @@
     "en": "Admin (wp-admin)",
     "pt": "Painel (wp-admin)",
     "total": 1795,
-    "ported": 1701,
+    "ported": 1702,
     "missing": [
      "wp-admin/network/upgrade.php::nextpage",
      "wp-admin/includes/class-wp-privacy-requests-table.php::column_created_timestamp",
@@ -189,7 +190,6 @@
      "wp-admin/includes/class-wp-links-list-table.php::column_rel",
      "wp-admin/includes/class-wp-links-list-table.php::column_url",
      "wp-admin/includes/class-wp-links-list-table.php::column_visible",
-     "wp-admin/includes/comment.php::_wp_check_comment_target_post",
      "wp-admin/includes/options.php::options_discussion_add_js",
      "wp-admin/includes/options.php::options_reading_blog_charset",
      "wp-admin/includes/class-custom-image-header.php::onEndCrop",
@@ -225,7 +225,7 @@
     "en": "REST API",
     "pt": "REST API",
     "total": 861,
-    "ported": 824,
+    "ported": 825,
     "missing": [
      "wp-includes/rest-api.php::_rest_array_intersect_key_recursive",
      "wp-includes/rest-api.php::create_initial_rest_routes",
@@ -262,7 +262,6 @@
      "wp-includes/rest-api/endpoints/class-wp-rest-settings-controller.php::get_registered_options",
      "wp-includes/rest-api/endpoints/class-wp-rest-revisions-controller.php::prepare_excerpt_response",
      "wp-includes/rest-api/endpoints/class-wp-rest-revisions-controller.php::restore_post_data",
-     "wp-includes/rest-api/endpoints/class-wp-rest-comments-controller.php::check_assign_author_permission",
      "wp-includes/rest-api/endpoints/class-wp-rest-comments-controller.php::normalize_query_param"
     ]
    },

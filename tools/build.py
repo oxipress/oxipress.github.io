@@ -34,6 +34,7 @@ rust_pct = pct(fn['ported'], fn['total'])
 gfn = G['functions']
 go_pct = pct(gfn['ported'], gfn['total'])
 delta_lines = sum(d['added'] + d['removed'] for d in st['delta'])
+delta_done = R.get('wordpress') == st['wordpress']
 
 GA = {a['key']: a for a in G['areas']}
 
@@ -75,7 +76,7 @@ bench_rows = ''.join(
 roadmap = [
     ('done', 'Rust: WordPress core ported (front end, admin, REST, XML-RPC, feeds)', 'Rust: núcleo do WordPress portado (front-end, painel, REST, XML-RPC, feeds)'),
     ('done', 'Rust: legacy-hash login, HTTPS-proxy canonical, PHP-serialized media metadata', 'Rust: login com hashes antigos, canonical atrás de proxy HTTPS, metadados de mídia serializados'),
-    ('now', f'Rust: port the WordPress {st["baseline"]} → {st["wordpress"]} changes ({len(st["delta"])} files, {delta_lines} lines, mostly security fixes)', f'Rust: portar as mudanças do WordPress {st["baseline"]} → {st["wordpress"]} ({len(st["delta"])} arquivos, {delta_lines} linhas, quase todas de segurança)'),
+    ('done' if delta_done else 'now', f'Rust: port the WordPress {st["baseline"]} → {st["wordpress"]} changes ({len(st["delta"])} files, {delta_lines} lines, mostly security fixes)', f'Rust: portar as mudanças do WordPress {st["baseline"]} → {st["wordpress"]} ({len(st["delta"])} arquivos, {delta_lines} linhas, quase todas de segurança)'),
     ('now', 'Shared compatibility suite: the same URLs against PHP, Rust and Go on every push', 'Suíte de compatibilidade comum: as mesmas URLs contra PHP, Rust e Go a cada push'),
     ('done', 'GoPress: based on Pursae (Go rewrite of WordPress), new name and logo, no outside connections by default', 'GoPress: baseado no Pursae (WordPress reescrito em Go), nome e logo novos, sem conexões externas por padrão'),
     ('now', 'GoPress: read a stock WordPress MySQL/MariaDB database (Pursae uses PostgreSQL or SQLite); prototype on the prototype/mysql-direct branch', 'GoPress: ler um banco MySQL/MariaDB comum do WordPress (o Pursae usa PostgreSQL ou SQLite); protótipo no branch prototype/mysql-direct'),
@@ -187,7 +188,7 @@ footer {{ border-top:1px solid var(--line); padding:28px 0 48px; color:var(--mut
 <div class="stats">
 <div class="stat rust"><div class="k">{t('Rust edition · WordPress functions ported','Edição Rust · funções do WordPress portadas')}</div><div class="v">{p(rust_pct)}</div><div class="s">{n(fn['ported'])} / {n(fn['total'])} · {n(R['lines'])} {t('lines of Rust','linhas de Rust')}</div></div>
 <div class="stat"><div class="k">{t('Still answering 501','Ainda respondem 501')}</div><div class="v">{n(R['not_implemented_total'])}</div><div class="s">{t('code paths in the Rust edition','pontos no código da edição Rust')}</div></div>
-<div class="stat"><div class="k">{t(f'WordPress {st["baseline"]} → {st["wordpress"]} to port', f'WordPress {st["baseline"]} → {st["wordpress"]} a portar')}</div><div class="v">{len(st['delta'])}</div><div class="s">{t('PHP files','arquivos PHP')} · {delta_lines} {t('lines changed','linhas alteradas')}</div></div>
+<div class="stat"><div class="k">{t(f'WordPress {st["baseline"]} → {st["wordpress"]} ported', f'WordPress {st["baseline"]} → {st["wordpress"]} portado') if delta_done else t(f'WordPress {st["baseline"]} → {st["wordpress"]} to port', f'WordPress {st["baseline"]} → {st["wordpress"]} a portar')}</div><div class="v">{'✓ ' if delta_done else ''}{len(st['delta'])}</div><div class="s">{t('PHP files','arquivos PHP')} · {delta_lines} {t('lines changed','linhas alteradas')}</div></div>
 <div class="stat go"><div class="k">{t('GoPress · WordPress functions matched','GoPress · funções do WordPress com equivalente')}</div><div class="v">{p(go_pct)}</div><div class="s">{n(gfn['ported'])} / {n(gfn['total'])} · {n(G['lines'])} {t('lines of Go','linhas de Go')}</div></div>
 </div>
 </div>
@@ -209,7 +210,7 @@ f'Parte das funções e métodos declarados no WordPress {st["wordpress"]} (wp-i
 <p class="lead">{t('Places where the Rust code knowingly answers 501 instead of guessing (for example a filter callback it cannot run yet).','Lugares onde o código Rust responde 501 de propósito em vez de adivinhar (por exemplo um callback de filtro que ainda não sabe executar).')}</p>
 {not_impl}
 <h3 style="margin-top:28px">{t(f'Changes from WordPress {st["baseline"]} to {st["wordpress"]}', f'Mudanças do WordPress {st["baseline"]} para {st["wordpress"]}')}</h3>
-<p class="lead">{t('The Rust code follows the previous release; these PHP changes still have to be ported.','O código Rust segue a versão anterior; estas mudanças em PHP ainda precisam ser portadas.')}</p>
+<p class="lead">{t('These PHP changes are ported to the Rust edition (mostly security fixes, each with its test).','Estas mudanças em PHP já estão portadas na edição Rust (quase todas de segurança, cada uma com teste).') if delta_done else t('The Rust code follows the previous release; these PHP changes still have to be ported.','O código Rust segue a versão anterior; estas mudanças em PHP ainda precisam ser portadas.')}</p>
 <table><thead><tr><th>{t('File','Arquivo')}</th><th class="num">+</th><th class="num">−</th></tr></thead><tbody>{delta_rows}</tbody></table>
 </section>
 

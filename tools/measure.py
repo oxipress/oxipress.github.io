@@ -102,6 +102,16 @@ def coverage(wp, names, norm):
     }
 
 
+def rust_wp_version(rs):
+    """The WordPress version the Rust code follows: its WP_VERSION constant."""
+    try:
+        s = open(os.path.join(rs, 'crates/wprs-admin/src/update.rs'), encoding='utf-8').read()
+    except OSError:
+        return None
+    m = re.search(r'pub const WP_VERSION: &str = "([^"]+)"', s)
+    return m.group(1) if m else None
+
+
 def rust(wp, rs):
     names, lines = set(), 0
     unsupported = collections.Counter()
@@ -114,7 +124,7 @@ def rust(wp, rs):
         names.update(m.lower() for m in re.findall(r'([A-Za-z_][A-Za-z0-9_]*)\s*\(', s))
         names.update(m.lower() for m in re.findall(r'::([A-Za-z_][A-Za-z0-9_]*)', s))
         names.update(m.lower() for m in re.findall(r'\b(WP_[A-Za-z_]+|[A-Z][A-Za-z]+_[A-Za-z_]+)\b', s))
-    out = {'commit': git_head(rs), 'lines': lines}
+    out = {'commit': git_head(rs), 'lines': lines, 'wordpress': rust_wp_version(rs)}
     out.update(coverage(wp, names, str.lower))
     out['not_implemented'] = sorted(([c, n] for c, n in unsupported.items() if n), key=lambda x: -x[1])
     out['not_implemented_total'] = sum(unsupported.values())

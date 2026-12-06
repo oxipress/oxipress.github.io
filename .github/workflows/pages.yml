@@ -47,7 +47,9 @@ jobs:
         run: |
           cd src/oxipress
           if RUSTFLAGS="--force-warn dead_code" cargo check --workspace --message-format=short 2> ../../dead.txt; then
-            echo "RUST_DEAD=--rust-dead dead.txt --rust-target src/oxipress/target" >> "$GITHUB_ENV"
+            target=$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
+            ls "$target/debug/deps" | grep -c '\.d$'
+            echo "RUST_DEAD=--rust-dead dead.txt --rust-target $target" >> "$GITHUB_ENV"
           else
             tail -n 40 ../../dead.txt
             exit 1

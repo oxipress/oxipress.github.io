@@ -194,12 +194,15 @@ def compiled_files(target, rs):
     if not target:
         return None
     out = collections.defaultdict(set)
-    deps = os.path.join(target, 'debug', 'deps')
-    for name in os.listdir(deps):
-        if not name.endswith('.d'):
-            continue
+    # target/debug/deps, or target/<triple>/debug/deps when the build names a target.
+    dep_files = [os.path.join(r, n) for r, _, files in os.walk(target) if os.path.basename(r) == 'deps'
+                 and os.path.basename(os.path.dirname(r)) == 'debug' for n in files if n.endswith('.d')]
+    if not dep_files:
+        sys.exit(f'no deps/*.d under {target}: run the dead-code cargo check first')
+    for path in dep_files:
+        name = os.path.basename(path)
         crate = name.rsplit('-', 1)[0].replace('_', '-')
-        first = open(os.path.join(deps, name), encoding='utf-8', errors='replace').readline()
+        first = open(path, encoding='utf-8', errors='replace').readline()
         _, _, files = first.partition(': ')
         for p in re.split(r'(?<!\\) ', files.strip()):
             p = p.replace('\\ ', ' ')

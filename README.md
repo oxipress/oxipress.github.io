@@ -16,7 +16,8 @@ The development status page of [Oxipress](https://github.com/oxipress/oxipress)
 Run locally:
 
 ```bash
+(cd ../oxipress && RUSTFLAGS="--force-warn dead_code" cargo check --workspace --message-format=short) 2> dead.txt
 python3 -I tools/measure.py --wp path/to/wordpress-7.1.5 --wp-baseline path/to/wordpress-7.1.4 \
-  --rust ../oxipress --go ../gopress > data/status.json
+  --rust ../oxipress --go ../gopress --rust-dead dead.txt > data/status.json
 python3 -I tools/build.py
 ```

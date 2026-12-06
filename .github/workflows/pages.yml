@@ -40,12 +40,24 @@ jobs:
             echo "$(curl -fsSL "https://wordpress.org/wordpress-$v.tar.gz.sha1")  wp/$v.tar.gz" | sha1sum -c -
             tar xzf "wp/$v.tar.gz" -C "wp/$v"
           done
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src/oxipress }
+      - name: List Rust functions nothing calls
+        # A function the compiler finds is never used does not count as ported.
+        run: |
+          cd src/oxipress
+          if RUSTFLAGS="--force-warn dead_code" cargo check --workspace --message-format=short 2> ../../dead.txt; then
+            echo "RUST_DEAD=--rust-dead dead.txt" >> "$GITHUB_ENV"
+          else
+            tail -n 40 ../../dead.txt
+            exit 1
+          fi
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Measure and build
         run: |
           python3 -I tools/measure.py --wp "wp/$WP_TARGET/wordpress" --wp-baseline "wp/$WP_BASELINE/wordpress" \
-            --rust src/oxipress --go src/gopress > data/status.json
+            --rust src/oxipress --go src/gopress $RUST_DEAD > data/status.json
           python3 -I tools/build.py
           mkdir -p _site/data && cp index.html favicon.svg _site/ && cp -r assets _site/ && cp data/*.json _site/data/
       - uses: actions/upload-pages-artifact@v3

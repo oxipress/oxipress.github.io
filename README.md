@@ -17,6 +17,6 @@ Run locally:
 
 ```bash
 python3 -I tools/measure.py --wp path/to/wordpress-7.1.5 --wp-baseline path/to/wordpress-7.1.4 \
-  --rust ../oxipress --go ../oxipress-go > data/status.json
+  --rust ../oxipress --go ../gopress > data/status.json
 python3 -I tools/build.py
 ```

@@ -3,7 +3,7 @@
 
 Usage:
   python3 -I tools/measure.py --wp WORDPRESS_DIR [--wp-baseline OLD_WORDPRESS_DIR]
-      --rust OXIPRESS_DIR --go OXIPRESS_GO_DIR > data/status.json
+      --rust OXIPRESS_DIR --go GOPRESS_DIR > data/status.json
 
 Method (kept deliberately simple so anyone can audit it):
 - Every function and method declared in wp-includes/ and wp-admin/ (bundled
@@ -14,7 +14,9 @@ Method (kept deliberately simple so anyone can audit it):
   answers 501 (`unsupported(...)`), per crate.
 - With --wp-baseline, lists the PHP files that changed between the baseline
   version the Rust code follows and the target version.
-- Go: counts the REST routes it serves against the routes WordPress registers.
+- GoPress (Go) is measured the same way; Go names are CamelCase, so the match
+  ignores case and underscores (get_the_title ~ GetTheTitle), and snake_case
+  WordPress names cited in the Go code also count.
 """
 import argparse, collections, difflib, json, os, re, subprocess, datetime
 
@@ -75,6 +77,31 @@ def git_head(path):
         return ''
 
 
+def coverage(wp, names, norm):
+    """Looks every PHP function and class of WordPress up in `names` (already normalized by `norm`)."""
+    stats = {k: [0, 0] for k, _, _ in AREAS}
+    missing = {k: [] for k, _, _ in AREAS}
+    classes = [0, 0]
+    for rel in php_files(wp):
+        s = open(os.path.join(wp, rel), encoding='utf-8', errors='replace').read()
+        a = area(rel)
+        for c in set(CLS.findall(s)):
+            classes[0] += 1
+            classes[1] += norm(c) in names
+        for n in sorted(set(FN.findall(s))):
+            if n.startswith('__') or n in GENERIC: continue
+            ok = norm(n) in names
+            stats[a][0] += 1
+            stats[a][1] += ok
+            if not ok: missing[a].append(f'{rel}::{n}')
+    total = [sum(v[0] for v in stats.values()), sum(v[1] for v in stats.values())]
+    return {
+        'functions': {'total': total[0], 'ported': total[1]},
+        'classes': {'total': classes[0], 'ported': classes[1]},
+        'areas': [{'key': k, 'en': en, 'pt': pt, 'total': stats[k][0], 'ported': stats[k][1], 'missing': missing[k]} for k, en, pt in AREAS],
+    }
+
+
 def rust(wp, rs):
     names, lines = set(), 0
     unsupported = collections.Counter()
@@ -87,30 +114,41 @@ def rust(wp, rs):
         names.update(m.lower() for m in re.findall(r'([A-Za-z_][A-Za-z0-9_]*)\s*\(', s))
         names.update(m.lower() for m in re.findall(r'::([A-Za-z_][A-Za-z0-9_]*)', s))
         names.update(m.lower() for m in re.findall(r'\b(WP_[A-Za-z_]+|[A-Z][A-Za-z]+_[A-Za-z_]+)\b', s))
-    stats = {k: [0, 0] for k, _, _ in AREAS}
-    missing = {k: [] for k, _, _ in AREAS}
-    classes = [0, 0]
-    for rel in php_files(wp):
-        s = open(os.path.join(wp, rel), encoding='utf-8', errors='replace').read()
-        a = area(rel)
-        for c in set(CLS.findall(s)):
-            classes[0] += 1
-            classes[1] += c.lower() in names
-        for n in sorted(set(FN.findall(s))):
-            if n.startswith('__') or n in GENERIC: continue
-            ok = n.lower() in names
-            stats[a][0] += 1
-            stats[a][1] += ok
-            if not ok: missing[a].append(f'{rel}::{n}')
-    total = [sum(v[0] for v in stats.values()), sum(v[1] for v in stats.values())]
-    return {
-        'commit': git_head(rs), 'lines': lines,
-        'functions': {'total': total[0], 'ported': total[1]},
-        'classes': {'total': classes[0], 'ported': classes[1]},
-        'areas': [{'key': k, 'en': en, 'pt': pt, 'total': stats[k][0], 'ported': stats[k][1], 'missing': missing[k]} for k, en, pt in AREAS],
-        'not_implemented': sorted(([c, n] for c, n in unsupported.items() if n), key=lambda x: -x[1]),
-        'not_implemented_total': sum(unsupported.values()),
-    }
+    out = {'commit': git_head(rs), 'lines': lines}
+    out.update(coverage(wp, names, str.lower))
+    out['not_implemented'] = sorted(([c, n] for c, n in unsupported.items() if n), key=lambda x: -x[1])
+    out['not_implemented_total'] = sum(unsupported.values())
+    return out
+
+
+def go_norm(n):
+    return n.lower().replace('_', '')
+
+
+def go(wp, gop):
+    """Go names are CamelCase, so names are compared lowercased without underscores (get_the_title ~
+    GetTheTitle). Comments that name a WordPress function in snake_case also count, as the Go code
+    documents its PHP counterpart that way. Not implemented: places answering 501."""
+    names, lines, tests = set(), 0, 0
+    unsupported = collections.Counter()
+    for f in source_files(gop, '.go'):
+        s = open(f, encoding='utf-8', errors='replace').read()
+        lines += s.count('\n')
+        if f.endswith('_test.go'):
+            tests += len(re.findall(r'^func Test', s, re.M))
+            continue
+        pkg = os.path.relpath(f, gop).split(os.sep)
+        pkg = pkg[1] if pkg[0] in ('internal', 'cmd', 'pkg') and len(pkg) > 2 else pkg[0]
+        unsupported[pkg] += len(re.findall(r'StatusNotImplemented|\b501\b', s))
+        names.update(go_norm(m) for m in re.findall(r'\bfunc\s+(?:\([^)]*\)\s*)?([A-Za-z_][A-Za-z0-9_]*)', s))
+        names.update(go_norm(m) for m in re.findall(r'\btype\s+([A-Za-z_][A-Za-z0-9_]*)', s))
+        names.update(go_norm(m) for m in re.findall(r'\b([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\b', s))
+        names.update(go_norm(m) for m in re.findall(r'\b(WP_[A-Za-z_]+)\b', s))
+    out = {'commit': git_head(gop), 'lines': lines, 'tests': tests}
+    out.update(coverage(wp, names, go_norm))
+    out['not_implemented'] = sorted(([c, n] for c, n in unsupported.items() if n), key=lambda x: -x[1])
+    out['not_implemented_total'] = sum(unsupported.values())
+    return out
 
 
 def delta(old, new):
@@ -136,16 +174,6 @@ def wp_rest_routes(wp):
     return n
 
 
-def go(gop):
-    lines, routes, tests = 0, [], 0
-    for f in source_files(gop, '.go'):
-        s = open(f, encoding='utf-8', errors='replace').read()
-        lines += s.count('\n')
-        tests += len(re.findall(r'^func Test', s, re.M))
-        routes += re.findall(r'HandleFunc\("GET (/wp-json/[^"]+)"', s)
-    return {'commit': git_head(gop), 'lines': lines, 'tests': tests, 'rest_routes': sorted(routes)}
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--wp', required=True)
@@ -160,7 +188,7 @@ def main():
         'delta': delta(a.wp_baseline, a.wp) if a.wp_baseline else [],
         'wp_rest_routes': wp_rest_routes(a.wp),
         'rust': rust(a.wp, a.rust),
-        'go': go(a.go),
+        'go': go(a.wp, a.go),
     }
     print(json.dumps(out, ensure_ascii=False, indent=1))
 

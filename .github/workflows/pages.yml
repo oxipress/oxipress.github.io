@@ -40,15 +40,13 @@ jobs:
             echo "$(curl -fsSL "https://wordpress.org/wordpress-$v.tar.gz.sha1")  wp/$v.tar.gz" | sha1sum -c -
             tar xzf "wp/$v.tar.gz" -C "wp/$v"
           done
-      - uses: Swatinem/rust-cache@v2
-        with: { workspaces: src/oxipress }
       - name: List Rust functions nothing calls
         # A function the compiler finds is never used does not count as ported.
         run: |
           cd src/oxipress
           if RUSTFLAGS="--force-warn dead_code" cargo check --workspace --message-format=short 2> ../../dead.txt; then
             target=$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
-            ls "$target"; find "$target" -path '*/debug/deps/*.d' | wc -l
+            find "$target" -path '*/debug/deps/*.d' | wc -l
             echo "RUST_DEAD=--rust-dead dead.txt --rust-target $target" >> "$GITHUB_ENV"
           else
             tail -n 40 ../../dead.txt

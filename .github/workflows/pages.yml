@@ -47,7 +47,7 @@ jobs:
         run: |
           cd src/oxipress
           if RUSTFLAGS="--force-warn dead_code" cargo check --workspace --message-format=short 2> ../../dead.txt; then
-            echo "RUST_DEAD=--rust-dead dead.txt" >> "$GITHUB_ENV"
+            echo "RUST_DEAD=--rust-dead dead.txt --rust-target src/oxipress/target" >> "$GITHUB_ENV"
           else
             tail -n 40 ../../dead.txt
             exit 1
